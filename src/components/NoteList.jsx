@@ -1,0 +1,69 @@
+import React from 'react';
+import NoteCard from './NoteCard';
+
+/**
+ * Renders separate PINNED and OTHERS note grids or an empty-state placeholder.
+ *
+ * @author Deepanwitha
+ */
+export const NoteList = ({
+  pinnedNotes = [],
+  otherNotes = [],
+  onTogglePin,
+  onToggleArchive,
+  onToggleTrash,
+  emptyMessage = 'No notes available',
+}) => {
+  const hasVisibleNotes = pinnedNotes.length > 0 || otherNotes.length > 0;
+
+  if (!hasVisibleNotes) {
+    return (
+      <div className="notes-empty-state">
+        <svg viewBox="0 0 24 24" width="80" height="80" fill="#e0e0e0">
+          <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" />
+        </svg>
+        <p className="empty-message-text">{emptyMessage}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="notes-display-container">
+      {pinnedNotes.length > 0 && (
+        <section className="notes-section">
+          <h4 className="notes-section-title">PINNED</h4>
+          <div className="notes-grid">
+            {pinnedNotes.map((noteItem) => (
+              <NoteCard
+                key={noteItem.id}
+                note={noteItem}
+                onTogglePin={onTogglePin}
+                onToggleArchive={onToggleArchive}
+                onToggleTrash={onToggleTrash}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {otherNotes.length > 0 && (
+        <section className="notes-section">
+          {pinnedNotes.length > 0 && <h4 className="notes-section-title">OTHERS</h4>}
+          <div className="notes-grid">
+            {otherNotes.map((noteItem) => (
+              <NoteCard
+                key={noteItem.id}
+                note={noteItem}
+                onTogglePin={onTogglePin}
+                onToggleArchive={onToggleArchive}
+                onToggleTrash={onToggleTrash}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};
+
+export default NoteList;

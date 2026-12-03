@@ -5,7 +5,7 @@ import { extractApiErrorMessage } from '../utils/apiClient';
 import { validateEmailAddress } from '../utils/validators';
 
 /**
- * Two-step OTP request and verification page backed by Redis TTL storage.
+ * Two-step email OTP verification page backed by Redis TTL storage and Gmail SMTP delivery.
  *
  * @author Deepanwitha
  */
@@ -14,7 +14,6 @@ export const ForgotPasswordPage = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [recipientEmail, setRecipientEmail] = useState('');
   const [otpInput, setOtpInput] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
   const [formError, setFormError] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,11 +31,8 @@ export const ForgotPasswordPage = () => {
     setStatusNotice('');
 
     try {
-      const otpResponse = await requestEmailOtp(recipientEmail.trim());
-      if (otpResponse?.otp) {
-        setDemoOtp(otpResponse.otp);
-      }
-      setStatusNotice(`An OTP has been generated for ${recipientEmail.trim()}.`);
+      await requestEmailOtp(recipientEmail.trim());
+      setStatusNotice(`An OTP has been sent to ${recipientEmail.trim()}. Please check your inbox.`);
       setCurrentStep(2);
     } catch (otpError) {
       setFormError(extractApiErrorMessage(otpError, 'Failed to generate OTP'));
@@ -48,7 +44,7 @@ export const ForgotPasswordPage = () => {
   const handleVerifyOtp = async (submitEvent) => {
     submitEvent.preventDefault();
     if (!otpInput.trim()) {
-      setFormError('Please enter the OTP code');
+      setFormError('Please enter the OTP received in your email');
       return;
     }
 
@@ -126,13 +122,6 @@ export const ForgotPasswordPage = () => {
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="auth-form" noValidate>
-            {demoOtp && (
-              <div className="otp-demo-badge">
-                <span className="otp-label">Development OTP:</span>
-                <span className="otp-code">{demoOtp}</span>
-              </div>
-            )}
-
             <div className="form-group">
               <label htmlFor="otp">Enter 6-digit OTP</label>
               <input
@@ -158,7 +147,6 @@ export const ForgotPasswordPage = () => {
                   setCurrentStep(1);
                   setFormError('');
                   setStatusNotice('');
-                  setDemoOtp('');
                 }}
                 disabled={isSubmitting}
               >

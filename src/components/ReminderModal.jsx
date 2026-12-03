@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { scheduleNoteReminder } from '../services/reminderService';
 import { extractApiErrorMessage } from '../utils/apiClient';
-
-const formatLocalDateTimeInput = (dateObj) => {
-  const padTwoDigits = (value) => String(value).padStart(2, '0');
-  return `${dateObj.getFullYear()}-${padTwoDigits(dateObj.getMonth() + 1)}-${padTwoDigits(
-    dateObj.getDate()
-  )}T${padTwoDigits(dateObj.getHours())}:${padTwoDigits(dateObj.getMinutes())}:${padTwoDigits(
-    dateObj.getSeconds()
-  )}`;
-};
+import {
+  formatLocalDateTimeValue,
+  initializeAudioContext,
+  saveScheduledReminder,
+} from '../utils/reminderManager';
 
 /**
- * Modal dialog allowing users to pick preset or custom future reminder timestamps.
+ * Modal dialog allowing users to pick quick preset offsets or custom
+ * future timestamps, scheduling both backend RabbitMQ events and client alerts.
  *
  * @author Deepanwitha
  */
@@ -23,14 +20,17 @@ export const ReminderModal = ({ note, onClose, onSuccess }) => {
 
   if (!note) return null;
 
-  const applyPresetHours = (hoursOffset) => {
-    const targetDate = new Date(Date.now() + hoursOffset * 3600 * 1000);
-    setReminderDateTime(formatLocalDateTimeInput(targetDate));
+  const applyPresetSeconds = (secondsOffset) => {
+    initializeAudioContext();
+    const targetDate = new Date(Date.now() + secondsOffset * 1000);
+    setReminderDateTime(formatLocalDateTimeValue(targetDate));
     setFormError('');
   };
 
   const handleReminderSubmit = async (submitEvent) => {
     submitEvent.preventDefault();
+    initializeAudioContext();
+
     if (!reminderDateTime) {
       setFormError('Please select a reminder time');
       return;
@@ -47,10 +47,14 @@ export const ReminderModal = ({ note, onClose, onSuccess }) => {
     try {
       const normalizedIsoTime =
         reminderDateTime.length === 16 ? `${reminderDateTime}:00` : reminderDateTime;
+
       await scheduleNoteReminder(note.id, normalizedIsoTime);
+      saveScheduledReminder(note.id, normalizedIsoTime, note.title);
 
       if (onSuccess) {
-        onSuccess(`Reminder set for "${note.title || 'Untitled'}"`);
+        onSuccess(
+          `Reminder scheduled for "${note.title || 'Untitled'}" at ${selectedDate.toLocaleTimeString()}`
+        );
       }
       onClose();
     } catch (scheduleError) {
@@ -77,14 +81,43 @@ export const ReminderModal = ({ note, onClose, onSuccess }) => {
         {formError && <div className="alert-banner alert-error">{formError}</div>}
 
         <div className="preset-buttons">
-          <button type="button" className="btn-preset" onClick={() => applyPresetHours(4)}>
+          <button
+            type="button"
+            className="btn-preset btn-preset-highlight"
+            onClick={() => applyPresetSeconds(15)}
+            title="Triggers in exactly 15 seconds"
+          >
+            Test in 15 sec
+          </button>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => applyPresetSeconds(30)}
+            title="Triggers in 30 seconds"
+          >
+            +30 sec
+          </button>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => applyPresetSeconds(60)}
+            title="Triggers in 1 minute"
+          >
+            +1 min
+          </button>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => applyPresetSeconds(4 * 3600)}
+          >
             Later today (+4h)
           </button>
-          <button type="button" className="btn-preset" onClick={() => applyPresetHours(24)}>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => applyPresetSeconds(24 * 3600)}
+          >
             Tomorrow
-          </button>
-          <button type="button" className="btn-preset" onClick={() => applyPresetHours(24 * 7)}>
-            Next week
           </button>
         </div>
 
@@ -100,7 +133,7 @@ export const ReminderModal = ({ note, onClose, onSuccess }) => {
                 setReminderDateTime(changeEvent.target.value);
                 setFormError('');
               }}
-              min={formatLocalDateTimeInput(new Date())}
+              min={formatLocalDateTimeValue(new Date())}
               disabled={isSubmitting}
               required
             />

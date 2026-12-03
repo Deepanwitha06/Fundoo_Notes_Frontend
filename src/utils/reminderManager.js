@@ -1,6 +1,6 @@
 /**
  * Client-side reminder persistence, browser desktop notifications,
- * and Web Audio API alert chime utilities.
+ * Web Audio API chime playback, audio unlock listener, and countdown helpers.
  *
  * @author Deepanwitha
  */
@@ -28,6 +28,25 @@ export const initializeAudioContext = () => {
   }
 
   return sharedAudioContext;
+};
+
+// Automatically unlock browser audio policy on the first user interaction.
+if (typeof window !== 'undefined') {
+  const unlockAudioPolicy = () => {
+    initializeAudioContext();
+  };
+  ['click', 'touchstart', 'keydown'].forEach((eventName) => {
+    window.addEventListener(eventName, unlockAudioPolicy, { capture: true, passive: true });
+  });
+}
+
+export const formatLocalDateTimeValue = (dateObj) => {
+  const padTwoDigits = (value) => String(value).padStart(2, '0');
+  return `${dateObj.getFullYear()}-${padTwoDigits(dateObj.getMonth() + 1)}-${padTwoDigits(
+    dateObj.getDate()
+  )}T${padTwoDigits(dateObj.getHours())}:${padTwoDigits(dateObj.getMinutes())}:${padTwoDigits(
+    dateObj.getSeconds()
+  )}`;
 };
 
 export const loadScheduledReminders = () => {
@@ -148,4 +167,37 @@ export const playAlertChime = () => {
   } catch (audioError) {
     console.warn('Audio playback error', audioError);
   }
+};
+
+/**
+ * Computes human-readable countdown status for a scheduled reminder timestamp.
+ *
+ * @param {string} reminderTime ISO local datetime string
+ * @returns {{ isDue: boolean, text: string }} countdown badge display metadata
+ */
+export const computeCountdownState = (reminderTime) => {
+  const targetMillis = new Date(reminderTime).getTime();
+  const remainingSeconds = Math.floor((targetMillis - Date.now()) / 1000);
+
+  if (remainingSeconds <= 0) {
+    return { isDue: true, text: 'DUE NOW' };
+  }
+  if (remainingSeconds < 60) {
+    return { isDue: false, text: `in ${remainingSeconds}s` };
+  }
+  if (remainingSeconds < 3600) {
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+    return { isDue: false, text: `in ${minutes}m ${seconds}s` };
+  }
+
+  return {
+    isDue: false,
+    text: new Date(reminderTime).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  };
 };

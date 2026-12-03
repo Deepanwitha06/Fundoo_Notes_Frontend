@@ -11,26 +11,33 @@ import {
   toggleNoteTrash,
   filterNotesByQuery,
 } from '../services/noteService';
+import { loadScheduledReminders, deleteScheduledReminder } from '../utils/reminderManager';
 
 /**
- * Primary notes dashboard displaying the note creation editor and
- * pinned/unpinned active note grids.
+ * Primary notes dashboard displaying the note creation editor,
+ * pinned/unpinned active note grids, and live reminder countdown badges.
  *
  * @author Deepanwitha
  */
 export const DashboardPage = () => {
   const { searchQuery } = useOutletContext() || { searchQuery: '' };
   const [notesList, setNotesList] = useState([]);
+  const [scheduledReminders, setScheduledReminders] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [selectedReminderNote, setSelectedReminderNote] = useState(null);
+
+  const syncRemindersFromStorage = () => {
+    setScheduledReminders(loadScheduledReminders());
+  };
 
   const loadDashboardNotes = useCallback(async () => {
     try {
       setIsLoading(true);
       const fetchedNotes = await fetchAllNotes();
       setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+      syncRemindersFromStorage();
       setLoadError('');
     } catch (fetchError) {
       console.error('Failed to load notes', fetchError);
@@ -93,6 +100,12 @@ export const DashboardPage = () => {
     }
   };
 
+  const handleRemoveReminder = (noteId) => {
+    deleteScheduledReminder(noteId);
+    syncRemindersFromStorage();
+    setStatusMessage('Reminder removed');
+  };
+
   const activeNotes = notesList.filter((noteItem) => !noteItem.trashed && !noteItem.archived);
   const matchingNotes = filterNotesByQuery(activeNotes, searchQuery);
   const pinnedNotes = matchingNotes.filter((noteItem) => noteItem.pinned);
@@ -126,6 +139,8 @@ export const DashboardPage = () => {
         <NoteList
           pinnedNotes={pinnedNotes}
           otherNotes={otherNotes}
+          reminders={scheduledReminders}
+          onRemoveReminder={handleRemoveReminder}
           onTogglePin={handleTogglePin}
           onToggleArchive={handleToggleArchive}
           onToggleTrash={handleToggleTrash}
@@ -142,7 +157,10 @@ export const DashboardPage = () => {
         <ReminderModal
           note={selectedReminderNote}
           onClose={() => setSelectedReminderNote(null)}
-          onSuccess={(successText) => setStatusMessage(successText)}
+          onSuccess={(successText) => {
+            setStatusMessage(successText);
+            syncRemindersFromStorage();
+          }}
         />
       )}
     </div>

@@ -2,17 +2,19 @@ import React from 'react';
 import NoteCard from './NoteCard';
 
 /**
- * Renders separate PINNED and OTHERS note grids or an empty-state placeholder.
+ * Renders separate PINNED and OTHERS note grids with reminder countdown metadata.
  *
  * @author Deepanwitha
  */
 export const NoteList = ({
   pinnedNotes = [],
   otherNotes = [],
+  reminders = {},
   onTogglePin,
   onToggleArchive,
   onToggleTrash,
   onOpenReminder,
+  onRemoveReminder,
   emptyMessage = 'No notes available',
 }) => {
   const hasVisibleNotes = pinnedNotes.length > 0 || otherNotes.length > 0;
@@ -38,6 +40,8 @@ export const NoteList = ({
               <NoteCard
                 key={noteItem.id}
                 note={noteItem}
+                reminderData={reminders[noteItem.id]}
+                onRemoveReminder={onRemoveReminder}
                 onTogglePin={onTogglePin}
                 onToggleArchive={onToggleArchive}
                 onToggleTrash={onToggleTrash}
@@ -56,6 +60,8 @@ export const NoteList = ({
               <NoteCard
                 key={noteItem.id}
                 note={noteItem}
+                reminderData={reminders[noteItem.id]}
+                onRemoveReminder={onRemoveReminder}
                 onTogglePin={onTogglePin}
                 onToggleArchive={onToggleArchive}
                 onToggleTrash={onToggleTrash}

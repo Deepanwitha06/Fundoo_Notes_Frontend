@@ -6,6 +6,8 @@ import DashboardLayout from '../components/DashboardLayout';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import DashboardPage from '../pages/DashboardPage';
+import ArchivePage from '../pages/ArchivePage';
+import TrashPage from '../pages/TrashPage';
 
 /**
  * Application route configuration integrating the protected {@link DashboardLayout} shell.
@@ -24,8 +26,8 @@ export const AppRoutes = () => {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/reminders" element={<div>Reminders</div>} />
-          <Route path="/archive" element={<div>Archive</div>} />
-          <Route path="/trash" element={<div>Trash</div>} />
+          <Route path="/archive" element={<ArchivePage />} />
+          <Route path="/trash" element={<TrashPage />} />
         </Route>
       </Route>
 

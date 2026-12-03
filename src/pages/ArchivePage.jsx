@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import NoteCard from '../components/NoteCard';
 import {
@@ -19,23 +19,33 @@ export const ArchivePage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const loadArchivedNotes = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const fetchedNotes = await fetchAllNotes();
-      setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
-      setLoadError('');
-    } catch (fetchError) {
-      console.error('Failed to load archived notes', fetchError);
-      setLoadError('Unable to load archived notes.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
+    let isCancelled = false;
+
+    const loadArchivedNotes = async () => {
+      try {
+        const fetchedNotes = await fetchAllNotes();
+        if (!isCancelled) {
+          setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+          setLoadError('');
+        }
+      } catch (fetchError) {
+        console.error('Failed to load archived notes', fetchError);
+        if (!isCancelled) {
+          setLoadError('Unable to load archived notes.');
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     loadArchivedNotes();
-  }, [loadArchivedNotes]);
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const handleUnarchiveNote = async (noteId) => {
     try {

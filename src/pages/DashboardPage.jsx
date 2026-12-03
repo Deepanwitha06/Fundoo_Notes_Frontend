@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import NoteEditor from '../components/NoteEditor';
 import NoteList from '../components/NoteList';
@@ -32,24 +32,34 @@ export const DashboardPage = () => {
     setScheduledReminders(loadScheduledReminders());
   };
 
-  const loadDashboardNotes = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const fetchedNotes = await fetchAllNotes();
-      setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
-      syncRemindersFromStorage();
-      setLoadError('');
-    } catch (fetchError) {
-      console.error('Failed to load notes', fetchError);
-      setLoadError('Unable to load notes. Please check connection.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadDashboardNotes();
-  }, [loadDashboardNotes]);
+    let isCancelled = false;
+
+    const loadInitialNotes = async () => {
+      try {
+        const fetchedNotes = await fetchAllNotes();
+        if (!isCancelled) {
+          setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+          setScheduledReminders(loadScheduledReminders());
+          setLoadError('');
+        }
+      } catch (fetchError) {
+        console.error('Failed to load notes', fetchError);
+        if (!isCancelled) {
+          setLoadError('Unable to load notes. Please check connection.');
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadInitialNotes();
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const handleCreateNote = async ({ title, description, pinned }) => {
     const createdNote = await createNoteRecord({ title, description });

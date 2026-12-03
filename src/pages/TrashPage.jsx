@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import NoteCard from '../components/NoteCard';
 import {
@@ -18,23 +18,33 @@ export const TrashPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const loadTrashedNotes = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const fetchedNotes = await fetchAllNotes();
-      setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
-      setLoadError('');
-    } catch (fetchError) {
-      console.error('Failed to load trash notes', fetchError);
-      setLoadError('Unable to load trashed notes.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
+    let isCancelled = false;
+
+    const loadTrashedNotes = async () => {
+      try {
+        const fetchedNotes = await fetchAllNotes();
+        if (!isCancelled) {
+          setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+          setLoadError('');
+        }
+      } catch (fetchError) {
+        console.error('Failed to load trash notes', fetchError);
+        if (!isCancelled) {
+          setLoadError('Unable to load trashed notes.');
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     loadTrashedNotes();
-  }, [loadTrashedNotes]);
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const handleRestoreNote = async (noteId) => {
     try {

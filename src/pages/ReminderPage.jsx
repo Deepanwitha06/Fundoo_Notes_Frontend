@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import NoteCard from '../components/NoteCard';
 import ReminderModal from '../components/ReminderModal';
@@ -41,24 +41,34 @@ export const ReminderPage = () => {
     setScheduledReminders(loadScheduledReminders());
   };
 
-  const loadNotesAndReminders = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const fetchedNotes = await fetchAllNotes();
-      setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
-      syncRemindersFromStorage();
-      setLoadError('');
-    } catch (fetchError) {
-      console.error('Failed to load notes for reminders', fetchError);
-      setLoadError('Unable to load notes.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
+    let isCancelled = false;
+
+    const loadNotesAndReminders = async () => {
+      try {
+        const fetchedNotes = await fetchAllNotes();
+        if (!isCancelled) {
+          setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+          setScheduledReminders(loadScheduledReminders());
+          setLoadError('');
+        }
+      } catch (fetchError) {
+        console.error('Failed to load notes for reminders', fetchError);
+        if (!isCancelled) {
+          setLoadError('Unable to load notes.');
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     loadNotesAndReminders();
-  }, [loadNotesAndReminders]);
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const handleEnableDesktopAlerts = async () => {
     const permissionResult = await requestDesktopNotificationPermission();

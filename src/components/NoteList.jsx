@@ -12,6 +12,7 @@ export const NoteList = ({
   onTogglePin,
   onToggleArchive,
   onToggleTrash,
+  onOpenReminder,
   emptyMessage = 'No notes available',
 }) => {
   const hasVisibleNotes = pinnedNotes.length > 0 || otherNotes.length > 0;
@@ -40,6 +41,7 @@ export const NoteList = ({
                 onTogglePin={onTogglePin}
                 onToggleArchive={onToggleArchive}
                 onToggleTrash={onToggleTrash}
+                onOpenReminder={onOpenReminder}
               />
             ))}
           </div>
@@ -57,6 +59,7 @@ export const NoteList = ({
                 onTogglePin={onTogglePin}
                 onToggleArchive={onToggleArchive}
                 onToggleTrash={onToggleTrash}
+                onOpenReminder={onOpenReminder}
               />
             ))}
           </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import NoteEditor from '../components/NoteEditor';
 import NoteList from '../components/NoteList';
+import ReminderModal from '../components/ReminderModal';
 import {
   fetchAllNotes,
   createNoteRecord,
@@ -22,6 +23,8 @@ export const DashboardPage = () => {
   const [notesList, setNotesList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [selectedReminderNote, setSelectedReminderNote] = useState(null);
 
   const loadDashboardNotes = useCallback(async () => {
     try {
@@ -101,6 +104,18 @@ export const DashboardPage = () => {
       <NoteEditor onAddNote={handleCreateNote} />
 
       {loadError && <div className="alert-banner alert-error">{loadError}</div>}
+      {statusMessage && (
+        <div className="alert-banner alert-success">
+          {statusMessage}
+          <button
+            type="button"
+            style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}
+            onClick={() => setStatusMessage('')}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="loading-state">
@@ -114,11 +129,20 @@ export const DashboardPage = () => {
           onTogglePin={handleTogglePin}
           onToggleArchive={handleToggleArchive}
           onToggleTrash={handleToggleTrash}
+          onOpenReminder={(targetNote) => setSelectedReminderNote(targetNote)}
           emptyMessage={
             trimmedQuery
               ? `No notes matching "${trimmedQuery}"`
               : 'Notes you add appear here'
           }
+        />
+      )}
+
+      {selectedReminderNote && (
+        <ReminderModal
+          note={selectedReminderNote}
+          onClose={() => setSelectedReminderNote(null)}
+          onSuccess={(successText) => setStatusMessage(successText)}
         />
       )}
     </div>

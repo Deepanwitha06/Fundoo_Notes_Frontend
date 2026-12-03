@@ -2,11 +2,12 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 import PublicOnlyRoute from '../components/PublicOnlyRoute';
+import DashboardLayout from '../components/DashboardLayout';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
 /**
- * Application route configuration for authentication flows.
+ * Application route configuration integrating the protected {@link DashboardLayout} shell.
  *
  * @author Deepanwitha
  */
@@ -19,7 +20,12 @@ export const AppRoutes = () => {
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<div>Dashboard</div>} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<div>Notes Dashboard</div>} />
+          <Route path="/reminders" element={<div>Reminders</div>} />
+          <Route path="/archive" element={<div>Archive</div>} />
+          <Route path="/trash" element={<div>Trash</div>} />
+        </Route>
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

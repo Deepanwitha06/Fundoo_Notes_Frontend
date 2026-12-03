@@ -121,6 +121,12 @@ export const LoginPage = () => {
             )}
           </div>
 
+          <div className="auth-links-row">
+            <Link to="/forgot-password" className="auth-link">
+              Forgot password?
+            </Link>
+          </div>
+
           <div className="auth-actions">
             <Link to="/register" className="auth-link-secondary">
               Create account

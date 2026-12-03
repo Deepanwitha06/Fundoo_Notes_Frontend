@@ -15,6 +15,7 @@ import {
  */
 export const ReminderModal = ({ note, onClose, onSuccess }) => {
   const [reminderDateTime, setReminderDateTime] = useState('');
+  const [minAllowedDateTime] = useState(() => formatLocalDateTimeValue(new Date()));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -133,7 +134,7 @@ export const ReminderModal = ({ note, onClose, onSuccess }) => {
                 setReminderDateTime(changeEvent.target.value);
                 setFormError('');
               }}
-              min={formatLocalDateTimeValue(new Date())}
+              min={minAllowedDateTime}
               disabled={isSubmitting}
               required
             />

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
+import ReminderNotification from './ReminderNotification';
 
 /**
  * Authenticated application shell providing the top search/profile navbar
@@ -34,6 +35,7 @@ export const DashboardLayout = () => {
           <Outlet context={{ searchQuery, setSearchQuery }} />
         </main>
       </div>
+      <ReminderNotification />
     </div>
   );
 };

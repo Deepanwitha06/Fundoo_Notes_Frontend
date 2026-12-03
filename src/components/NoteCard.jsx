@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { computeCountdownState } from '../utils/reminderManager';
 
 /**
- * Displays an individual note card with pin, archive, and trash/restore controls.
+ * Displays an individual note card with live reminder countdown badge,
+ * pin, reminder modal, archive, and trash/restore controls.
  *
  * @author Deepanwitha
  */
@@ -11,8 +13,28 @@ export const NoteCard = ({
   onToggleArchive,
   onToggleTrash,
   onOpenReminder,
+  reminderData,
+  onRemoveReminder,
   isTrashView = false,
 }) => {
+  const [, setTickCount] = useState(0);
+
+  useEffect(() => {
+    if (!reminderData) {
+      return undefined;
+    }
+
+    const countdownInterval = setInterval(() => {
+      setTickCount((previousTick) => previousTick + 1);
+    }, 1000);
+
+    return () => clearInterval(countdownInterval);
+  }, [reminderData]);
+
+  const countdownState = reminderData
+    ? computeCountdownState(reminderData.reminderTime)
+    : null;
+
   return (
     <div className={`note-card ${note.pinned ? 'note-pinned' : ''}`}>
       <div className="note-card-header">
@@ -34,6 +56,34 @@ export const NoteCard = ({
 
       <div className="note-card-content">
         <p className="note-card-description">{note.description}</p>
+
+        {reminderData && countdownState && (
+          <div
+            className={`note-reminder-badge ${
+              countdownState.isDue ? 'badge-due-now' : 'badge-pending'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+            </svg>
+            <span className="reminder-chip-text">
+              {countdownState.isDue ? 'Due Now' : countdownState.text}
+            </span>
+            {onRemoveReminder && (
+              <button
+                type="button"
+                className="btn-remove-reminder-chip"
+                onClick={(clickEvent) => {
+                  clickEvent.stopPropagation();
+                  onRemoveReminder(note.id);
+                }}
+                title="Remove reminder"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="note-card-footer">
@@ -42,9 +92,9 @@ export const NoteCard = ({
             {onOpenReminder && (
               <button
                 type="button"
-                className="btn-card-action"
+                className={`btn-card-action ${reminderData ? 'action-active' : ''}`}
                 onClick={() => onOpenReminder(note)}
-                title="Remind me"
+                title={reminderData ? 'Edit reminder' : 'Remind me'}
                 aria-label="Set reminder"
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -52,6 +102,7 @@ export const NoteCard = ({
                 </svg>
               </button>
             )}
+
             <button
               type="button"
               className={`btn-card-action ${note.archived ? 'action-active' : ''}`}

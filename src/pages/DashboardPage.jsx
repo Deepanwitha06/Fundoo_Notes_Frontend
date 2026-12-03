@@ -1,0 +1,128 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import NoteEditor from '../components/NoteEditor';
+import NoteList from '../components/NoteList';
+import {
+  fetchAllNotes,
+  createNoteRecord,
+  toggleNotePin,
+  toggleNoteArchive,
+  toggleNoteTrash,
+  filterNotesByQuery,
+} from '../services/noteService';
+
+/**
+ * Primary notes dashboard displaying the note creation editor and
+ * pinned/unpinned active note grids.
+ *
+ * @author Deepanwitha
+ */
+export const DashboardPage = () => {
+  const { searchQuery } = useOutletContext() || { searchQuery: '' };
+  const [notesList, setNotesList] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const loadDashboardNotes = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const fetchedNotes = await fetchAllNotes();
+      setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+      setLoadError('');
+    } catch (fetchError) {
+      console.error('Failed to load notes', fetchError);
+      setLoadError('Unable to load notes. Please check connection.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboardNotes();
+  }, [loadDashboardNotes]);
+
+  const handleCreateNote = async ({ title, description, pinned }) => {
+    const createdNote = await createNoteRecord({ title, description });
+    if (pinned && createdNote?.id) {
+      const pinnedNote = await toggleNotePin(createdNote.id);
+      setNotesList((previousNotes) => [pinnedNote, ...previousNotes]);
+    } else if (createdNote) {
+      setNotesList((previousNotes) => [createdNote, ...previousNotes]);
+    }
+  };
+
+  const handleTogglePin = async (noteId) => {
+    try {
+      const updatedNote = await toggleNotePin(noteId);
+      setNotesList((previousNotes) =>
+        previousNotes.map((noteItem) =>
+          noteItem.id === noteId ? { ...noteItem, pinned: updatedNote.pinned } : noteItem
+        )
+      );
+    } catch (pinError) {
+      console.error('Failed to pin note', pinError);
+    }
+  };
+
+  const handleToggleArchive = async (noteId) => {
+    try {
+      const updatedNote = await toggleNoteArchive(noteId);
+      setNotesList((previousNotes) =>
+        previousNotes.map((noteItem) =>
+          noteItem.id === noteId ? { ...noteItem, archived: updatedNote.archived } : noteItem
+        )
+      );
+    } catch (archiveError) {
+      console.error('Failed to archive note', archiveError);
+    }
+  };
+
+  const handleToggleTrash = async (noteId) => {
+    try {
+      const updatedNote = await toggleNoteTrash(noteId);
+      setNotesList((previousNotes) =>
+        previousNotes.map((noteItem) =>
+          noteItem.id === noteId ? { ...noteItem, trashed: updatedNote.trashed } : noteItem
+        )
+      );
+    } catch (trashError) {
+      console.error('Failed to trash note', trashError);
+    }
+  };
+
+  const activeNotes = notesList.filter((noteItem) => !noteItem.trashed && !noteItem.archived);
+  const matchingNotes = filterNotesByQuery(activeNotes, searchQuery);
+  const pinnedNotes = matchingNotes.filter((noteItem) => noteItem.pinned);
+  const otherNotes = matchingNotes.filter((noteItem) => !noteItem.pinned);
+  const trimmedQuery = (searchQuery || '').trim();
+
+  return (
+    <div className="dashboard-page">
+      <NoteEditor onAddNote={handleCreateNote} />
+
+      {loadError && <div className="alert-banner alert-error">{loadError}</div>}
+
+      {isLoading ? (
+        <div className="loading-state">
+          <div className="spinner"></div>
+          <span>Loading notes...</span>
+        </div>
+      ) : (
+        <NoteList
+          pinnedNotes={pinnedNotes}
+          otherNotes={otherNotes}
+          onTogglePin={handleTogglePin}
+          onToggleArchive={handleToggleArchive}
+          onToggleTrash={handleToggleTrash}
+          emptyMessage={
+            trimmedQuery
+              ? `No notes matching "${trimmedQuery}"`
+              : 'Notes you add appear here'
+          }
+        />
+      )}
+    </div>
+  );
+};
+
+export default DashboardPage;

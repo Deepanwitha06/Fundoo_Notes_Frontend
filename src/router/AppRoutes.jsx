@@ -8,6 +8,7 @@ import RegisterPage from '../pages/RegisterPage';
 import DashboardPage from '../pages/DashboardPage';
 import ArchivePage from '../pages/ArchivePage';
 import TrashPage from '../pages/TrashPage';
+import ReminderPage from '../pages/ReminderPage';
 
 /**
  * Application route configuration integrating the protected {@link DashboardLayout} shell.
@@ -25,7 +26,7 @@ export const AppRoutes = () => {
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/reminders" element={<div>Reminders</div>} />
+          <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/trash" element={<TrashPage />} />
         </Route>

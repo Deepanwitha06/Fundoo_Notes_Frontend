@@ -9,25 +9,44 @@ import {
   toggleNotePin,
   filterNotesByQuery,
 } from '../services/noteService';
+import {
+  loadScheduledReminders,
+  deleteScheduledReminder,
+  requestDesktopNotificationPermission,
+  playAlertChime,
+  showDesktopNotification,
+} from '../utils/reminderManager';
 
 /**
- * Reminders page allowing users to schedule RabbitMQ reminder notifications on active notes.
+ * Reminders page listing notes with active scheduled reminders and offering
+ * browser notification permission and alert-testing controls.
  *
  * @author Deepanwitha
  */
 export const ReminderPage = () => {
   const { searchQuery } = useOutletContext() || { searchQuery: '' };
   const [notesList, setNotesList] = useState([]);
+  const [scheduledReminders, setScheduledReminders] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [selectedReminderNote, setSelectedReminderNote] = useState(null);
+  const [notificationPermission, setNotificationPermission] = useState(
+    typeof window !== 'undefined' && 'Notification' in window
+      ? Notification.permission
+      : 'unsupported'
+  );
 
-  const loadReminderCandidates = useCallback(async () => {
+  const syncRemindersFromStorage = () => {
+    setScheduledReminders(loadScheduledReminders());
+  };
+
+  const loadNotesAndReminders = useCallback(async () => {
     try {
       setIsLoading(true);
       const fetchedNotes = await fetchAllNotes();
       setNotesList(Array.isArray(fetchedNotes) ? fetchedNotes : []);
+      syncRemindersFromStorage();
       setLoadError('');
     } catch (fetchError) {
       console.error('Failed to load notes for reminders', fetchError);
@@ -38,8 +57,30 @@ export const ReminderPage = () => {
   }, []);
 
   useEffect(() => {
-    loadReminderCandidates();
-  }, [loadReminderCandidates]);
+    loadNotesAndReminders();
+  }, [loadNotesAndReminders]);
+
+  const handleEnableDesktopAlerts = async () => {
+    const permissionResult = await requestDesktopNotificationPermission();
+    setNotificationPermission(permissionResult);
+    if (permissionResult === 'granted') {
+      setStatusMessage('Desktop notifications are now enabled!');
+      playAlertChime();
+      showDesktopNotification(
+        'Notifications Enabled',
+        'You will now receive desktop alerts for scheduled Fundoo reminders.'
+      );
+    }
+  };
+
+  const handleTriggerTestAlert = () => {
+    playAlertChime();
+    showDesktopNotification(
+      'Test Reminder Alert',
+      'This is how your Fundoo Notes reminder sounds and looks!'
+    );
+    setStatusMessage('Test chime & desktop notification triggered!');
+  };
 
   const handleTogglePin = async (noteId) => {
     try {
@@ -80,16 +121,48 @@ export const ReminderPage = () => {
     }
   };
 
-  const activeNotes = notesList.filter((noteItem) => !noteItem.trashed && !noteItem.archived);
-  const filteredNotes = filterNotesByQuery(activeNotes, searchQuery);
+  const handleRemoveReminder = (noteId) => {
+    deleteScheduledReminder(noteId);
+    syncRemindersFromStorage();
+    setStatusMessage('Reminder removed successfully');
+  };
+
+  const notesWithReminders = notesList.filter(
+    (noteItem) => !noteItem.trashed && scheduledReminders[noteItem.id]
+  );
+  const filteredNotes = filterNotesByQuery(notesWithReminders, searchQuery);
 
   return (
     <div className="reminders-page">
       <div className="page-header">
-        <h2 className="page-title">Reminders</h2>
-        <p className="page-subtext">
-          Select a note to schedule a reminder notification via RabbitMQ.
-        </p>
+        <div className="page-header-row">
+          <div>
+            <h2 className="page-title">Reminders</h2>
+            <p className="page-subtext">
+              Active scheduled reminder alerts (backed by RabbitMQ broker and live browser notifications).
+            </p>
+          </div>
+
+          <div className="header-controls">
+            {notificationPermission !== 'granted' && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleEnableDesktopAlerts}
+              >
+                Enable Desktop Alerts
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleTriggerTestAlert}
+              title="Test chime and notification right now"
+            >
+              Test Alert Now
+            </button>
+          </div>
+        </div>
       </div>
 
       {loadError && <div className="alert-banner alert-error">{loadError}</div>}
@@ -109,14 +182,14 @@ export const ReminderPage = () => {
       {isLoading ? (
         <div className="loading-state">
           <div className="spinner"></div>
-          <span>Loading notes...</span>
+          <span>Loading reminders...</span>
         </div>
       ) : filteredNotes.length === 0 ? (
         <div className="notes-empty-state">
           <svg viewBox="0 0 24 24" width="80" height="80" fill="#e0e0e0">
             <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
           </svg>
-          <p className="empty-message-text">No notes available to set reminders</p>
+          <p className="empty-message-text">Notes with upcoming reminders appear here</p>
         </div>
       ) : (
         <div className="notes-grid">
@@ -124,6 +197,8 @@ export const ReminderPage = () => {
             <NoteCard
               key={noteItem.id}
               note={noteItem}
+              reminderData={scheduledReminders[noteItem.id]}
+              onRemoveReminder={handleRemoveReminder}
               onTogglePin={handleTogglePin}
               onToggleArchive={handleToggleArchive}
               onToggleTrash={handleToggleTrash}
@@ -137,7 +212,10 @@ export const ReminderPage = () => {
         <ReminderModal
           note={selectedReminderNote}
           onClose={() => setSelectedReminderNote(null)}
-          onSuccess={(successText) => setStatusMessage(successText)}
+          onSuccess={(successText) => {
+            setStatusMessage(successText);
+            syncRemindersFromStorage();
+          }}
         />
       )}
     </div>

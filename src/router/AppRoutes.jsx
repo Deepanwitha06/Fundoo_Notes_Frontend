@@ -10,6 +10,7 @@ import DashboardPage from '../pages/DashboardPage';
 import ArchivePage from '../pages/ArchivePage';
 import TrashPage from '../pages/TrashPage';
 import ReminderPage from '../pages/ReminderPage';
+import BatchImportPage from '../pages/BatchImportPage';
 
 /**
  * Application route configuration integrating the protected {@link DashboardLayout} shell.
@@ -31,6 +32,7 @@ export const AppRoutes = () => {
           <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/trash" element={<TrashPage />} />
+          <Route path="/batch-import" element={<BatchImportPage />} />
         </Route>
       </Route>
 
